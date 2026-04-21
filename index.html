@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Labomaster | Análises Clínicas - Plataforma de Estudos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
+            background: #eef2f5;
+            color: #1a2c3e;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        /* Splash Screen */
+        .splash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #022b3a, #023e8a);
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            transition: opacity 0.6s ease;
+            backdrop-filter: blur(2px);
+        }
+        .splash.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid rgba(255,255,255,0.3);
+            border-top: 6px solid #90e0ef;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+            margin-bottom: 1.5rem;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .splash-text {
+            font-size: 1.4rem;
+            letter-spacing: 1px;
+        }
+
+        /* Fundo com microscópio profissional */
+        .hero-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            background: linear-gradient(135deg, rgba(0, 35, 50, 0.75), rgba(2, 62, 90, 0.8)), url('https://images.unsplash.com/photo-1582719471384-894fbb16e074?q=80&w=2070&auto=format');
+            background-size: cover;
+            background-position: center 30%;
+            background-attachment: fixed;
+        }
+
+        .hero-background::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(1px);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Menu lateral (sidebar) - três barras */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -340px;
+            width: 340px;
+            height: 100%;
+            background: rgba(1, 30, 45, 0.96);
+            backdrop-filter: blur(16px);
+            z-index: 1000;
+            transition: left 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            box-shadow: 4px 0 25px rgba(0, 0, 0, 0.3);
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .sidebar.open {
+            left: 0;
+        }
+
+        .sidebar-header {
+            padding: 1.8rem 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+            background: rgba(0,55,85,0.5);
+        }
+
+        .sidebar-header h3 {
+            font-size: 1.6rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar-section {
+            padding: 1.2rem 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-section h4 {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1rem;
+            color: #90e0ef;
+        }
+
+        .clock-widget {
+            background: rgba(0,0,0,0.3);
+            border-radius: 20px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .time-display {
+            font-size: 2.2rem;
+            font-weight: 700;
+            font-family: monospace;
+            letter-spacing: 2px;
+        }
+
+        .date-display {
+            font-size: 0.85rem;
+            margin-top: 5px;
+            opacity: 0.8;
+        }
+
+        .alarm-item, .task-item {
+            background: rgba(255,255,255,0.1);
+            padding: 0.7rem;
+            border-radius: 14px;
+            margin-bottom: 0.7rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .alarm-time {
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        button.small-btn {
+            background: #0077b6;
+            border: none;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            transition: 0.2s;
+        }
+
+        button.small-btn:hover {
+            background: #00b4d8;
+        }
+
+        .add-alarm {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .add-alarm input {
+            flex: 1;
+            padding: 8px;
+            border-radius: 30px;
+            border: none;
+            outline: none;
+            background: #f1f9ff;
+        }
+
+        /* overlay para fechar sidebar */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            display: none;
+        }
+        .overlay.active {
+            display: block;
+        }
+
+        /* Cabeçalho principal com menu hambúrguer e pesquisa */
+        header {
+            background: rgba(0, 55, 85, 0.85);
+            backdrop-filter: blur(12px);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .logo-area h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, #FFFFFF, #caf0f8);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .logo-area p {
+            font-size: 0.8rem;
+            opacity: 0.9;
+        }
+
+        .menu-icon {
+            font-size: 28px;
+            cursor: pointer;
+            background: rgba(255,255,255,0.15);
+            padding: 8px 12px;
+            border-radius: 12px;
+            transition: 0.2s;
+            display: inline-block;
+        }
+        .menu-icon:hover {
+            background: #00b4d8;
+            color: #022b3a;
+        }
+
+        /* Barra de pesquisa com lupa */
+        .search-area {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex: 1;
+            max-width: 450px;
+        }
+        .search-area input {
+            flex: 1;
+            padding: 10px 16px;
+            border-radius: 60px;
+            border: none;
+            outline: none;
+            font-size: 0.9rem;
+            background: rgba(255,255,255,0.9);
+        }
+        .search-area button {
+            background: #00b4d8;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #022b3a;
+            transition: 0.2s;
+        }
+        .search-area button:hover {
+            background: #90e0ef;
+            transform: scale(1.02);
+        }
+
+        /* Navegação disciplinas */
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.7rem;
+            padding: 1rem 2rem;
+            background: rgba(2, 48, 71, 0.7);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,240,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        nav button {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #f0f9ff;
+            padding: 0.5rem 1.3rem;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 600;
+        }
+        nav button:hover, nav button.active-nav {
+            background: #00b4d8;
+            color: #022b3a;
+            border-color: #90e0ef;
+        }
+
+        /* Área conteúdo */
+        .content {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1.5rem 3rem;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(2px);
+            border-radius: 28px;
+            padding: 1.8rem 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.2);
+            transition: 0.2s;
+        }
+        .badge-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        .badge {
+            background: #caf0f8;
+            padding: 0.3rem 1rem;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #023e8a;
+        }
+        .highlight {
+            background: #e6f4ff;
+            border-left: 4px solid #0077b6;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-radius: 16px;
+        }
+        hr { margin: 1rem 0; border-color: #cbd5e1; }
+
+        /* Tarefas (To-do) dentro da sidebar */
+        .tasks-panel {
+            margin-top: 0.5rem;
+        }
+        .task-input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .task-input-group input {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 40px;
+            border: none;
+            outline: none;
+        }
+        .task-list {
+            list-style: none;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .task-list li {
+            background: rgba(255,255,255,0.12);
+            margin: 8px 0;
+            padding: 8px 12px;
+            border-radius: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .task-text {
+            cursor: pointer;
+            flex: 1;
+            font-size: 0.9rem;
+        }
+        .task-text.done {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        .delete-task {
+            background: none;
+            border: none;
+            color: #ff8a7a;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1rem;
+            background: rgba(1,30,45,0.8);
+            color: #cbd5e1;
+        }
+        @media (max-width: 700px) {
+            .sidebar { width: 280px; }
+            header { flex-direction: column; align-items: stretch; }
+            .search-area { max-width: 100%; }
+        }
+        .search-result-info {
+            margin-top: 10px;
+            font-size: 0.85rem;
+        }
+        .exam-result-card {
+            background: #f9fafc;
+            border-radius: 20px;
+            margin-top: 15px;
+            padding: 1rem;
+            border: 1px solid #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Splash tela de carregamento 5 segundos -->
+<div class="splash" id="splashScreen">
+    <div class="spinner"></div>
+    <div class="splash-text">🔬 Carregando Labomaster...</div>
+</div>
+
+<div class="hero-background"></div>
+<div class="overlay" id="overlay"></div>
+
+<!-- Sidebar com relógio, agenda (tarefas) e alarme -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <h3>📋 Menu Labo</h3>
+        <p style="font-size:0.8rem;">Organize seus estudos</p>
+    </div>
+    <div class="sidebar-section">
+        <h4>🕒 Relógio & Data</h4>
+        <div class="clock-widget">
+            <div class="time-display" id="liveClock">--:--:--</div>
+            <div class="date-display" id="liveDate">Carregando...</div>
+        </div>
+    </div>
+    <div class="sidebar-section">
+        <h4>⏰ Alarmes de Estudo</h4>
+        <div id="alarmsList"></div>
+        <div class="add-alarm">
+            <input type="time" id="alarmTimeInput" step="60">
+            <button class="small-btn" id="addAlarmBtn">+ Alarmar</button>
+        </div>
+        <p style="font-size: 0.65rem; margin-top: 8px;">🔔 O alarme avisará com notificação na hora marcada.</p>
+    </div>
+    <div class="sidebar-section">
+        <h4>📅 Minhas Tarefas (Agenda)</h4>
+        <div class="tasks-panel">
+            <div class="task-input-group">
+                <input type="text" id="taskInput" placeholder="Ex: Revisar Hematologia...">
+                <button class="small-btn" id="addTaskBtn">+</button>
+            </div>
+            <ul class="task-list" id="taskList"></ul>
+        </div>
+    </div>
+</div>
+
+<header>
+    <div style="display: flex; align-items: center; gap: 15px;">
+        <div class="menu-icon" id="menuToggle">☰</div>
+        <div class="logo-area">
+            <h1>🔬 Labomaster</h1>
+            <p>Excelência em Análises Clínicas</p>
+        </div>
+    </div>
+    <div class="search-area">
+        <input type="text" id="searchInput" placeholder="🔍 Pesquisar exames, disciplinas ou parâmetros... (ex: glicemia, hemoglobina, ureia)">
+        <button id="searchBtn">Pesquisar</button>
+    </div>
+</header>
+
+<nav id="navMenu">
+    <button data-subj="bioquimica">🧪 Bioquímica</button>
+    <button data-subj="hematologia">🩸 Hematologia</button>
+    <button data-subj="microbiologia">🦠 Microbiologia</button>
+    <button data-subj="parasitologia">🐛 Parasitologia</button>
+    <button data-subj="imunologia">🧬 Imunologia</button>
+    <button data-subj="urinalise">💧 Urinálise</button>
+</nav>
+
+<div class="content" id="content">
+    <!-- Conteúdo inicial será preenchido após splash com boas-vindas -->
+</div>
+<footer>© 2025 Labomaster · Ferramentas de estudo com alarmes, tarefas e pesquisa avançada</footer>
+
+<script>
+    // ---------- BASE DE DADOS COMPLETA DAS DISCIPLINAS + RESULTADOS DE EXAMES (conteúdo profissional detalhado) ----------
+    const disciplinesData = {
+        bioquimica: `<div class="card"><h2>🧪 Bioquímica Clínica</h2><p>Estuda substâncias químicas e reações metabólicas. Essencial para diagnóstico de diabetes, dislipidemias, função hepática/renal.</p><ul><li><strong>Glicemia</strong>: jejum 70-99 mg/dL, HbA1c, curva glicêmica</li><li><strong>Perfil lipídico</strong>: colesterol total, LDL, HDL, triglicerídeos</li><li><strong>Função hepática</strong>: TGO/AST, TGP/ALT, Gama-GT, FA, bilirrubinas</li><li><strong>Função renal</strong>: ureia, creatinina, eletrólitos (Na⁺, K⁺)</li><li><strong>Enzimas cardíacas</strong>: CK-MB, troponina</li><li><strong>Proteínas totais</strong>: albumina, globulinas</li></ul><div class="highlight">🔬 Exames frequentes: Glicemia pós-prandial, hemoglobina glicada, amilase, lipase.</div><div class="badge-section"><span class="badge">Referência: SBPC/ML</span><span class="badge">Aplicação clínica</span></div></div>`,
+        hematologia: `<div class="card"><h2>🩸 Hematologia</h2><p>Estudo do sangue, medula óssea e hemostasia. Hemograma, anemias, leucemias, coagulação.</p><ul><li><strong>Hemograma completo</strong>: série vermelha (Hb, Ht, VCM, HCM), série branca (leucócitos totais/diferenciais), plaquetas</li><li><strong>Anemias</strong>: ferro, ferritina, vitamina B12, ácido fólico, eletroforese de Hb</li><li><strong>Leucemias</strong>: blastos, imunofenotipagem, mielograma</li><li><strong>Coagulograma</strong>: TP/TAP, TTPa, fibrinogênio, dímero-D</li></ul><div class="highlight">🩸 Interpretação: Leucocitose com desvio à esquerda sugere infecção bacteriana; eosinofilia → parasitoses/alergias.</div><div class="badge-section"><span class="badge">VCM: macrocitose/microcitose</span><span class="badge">Plaquetopenia</span></div></div>`,
+        microbiologia: `<div class="card"><h2>🦠 Microbiologia Clínica</h2><p>Identificação de agentes infecciosos: bactérias, fungos, vírus, micobactérias.</p><ul><li><strong>Bacteriologia</strong>: culturas de urina, secreções, hemoculturas, antibiograma</li><li><strong>Micologia</strong>: Candida, Cryptococcus, Aspergillus</li><li><strong>Virologia molecular</strong>: PCR para SARS-CoV-2, HIV, HBV, HCV, Dengue</li><li><strong>Testes rápidos</strong>: antígenos para Streptococcus, Legionella</li></ul><div class="highlight">🧫 Destaque: Resistência bacteriana (MRSA, ESBL) e métodos MALDI-TOF.</div><div class="badge-section"><span class="badge">⚠️ Antibiograma</span><span class="badge">PCR tempo real</span></div></div>`,
+        parasitologia: `<div class="card"><h2>🐛 Parasitologia Médica</h2><p>Protozoários e helmintos de importância clínica e saúde pública.</p><ul><li><strong>Protozoários intestinais</strong>: Giardia, Entamoeba, Cryptosporidium</li><li><strong>Protozoários sanguíneos</strong>: Plasmodium (malária), Trypanosoma cruzi, Toxoplasma</li><li><strong>Helmintos</strong>: Ascaris, Enterobius, Taenia, Schistosoma mansoni</li><li><strong>Métodos diagnósticos</strong>: Hoffman, Kato-Katz, gradiente formalina-éter</li></ul><div class="highlight">🔎 Exame de fezes e sorologia para toxoplasmose (IgM/IgG).</div><div class="badge-section"><span class="badge">Doenças negligenciadas</span><span class="badge">Coproantígenos</span></div></div>`,
+        imunologia: `<div class="card"><h2>🧬 Imunologia Clínica</h2><p>Respostas imunes, autoimunidade, alergias, sorologia e imunodeficiências.</p><ul><li><strong>Imunoglobulinas</strong>: IgG, IgA, IgM, IgE</li><li><strong>Autoanticorpos</strong>: FAN, anti-DNA, anti-CCP, ANCA, anti-TPO</li><li><strong>Marcadores virais</strong>: anti-HIV, HBsAg, anti-HCV, rubéola</li><li><strong>Citometria de fluxo</strong>: CD4/CD8, imunofenotipagem</li></ul><div class="highlight">💉 Vacinas e resposta imune pós-vacinal: avaliação sorológica.</div><div class="badge-section"><span class="badge">ELISA, quimioluminescência</span><span class="badge">Doenças reumáticas</span></div></div>`,
+        urinalise: `<div class="card"><h2>💧 Urinálise</h2><p>Análise física, química e microscópica da urina. Essencial para ITU, nefropatias e diabetes.</p><ul><li><strong>Exame físico</strong>: cor, aspecto, densidade</li><li><strong>Químico (fita)</strong>: pH, proteínas, glicose, nitrito, esterase leucocitária, sangue</li><li><strong>Sedimentoscopia</strong>: hemácias, leucócitos, cilindros, cristais, bactérias</li><li><strong>Proteinúria 24h</strong>, clearance de creatinina</li></ul><div class="highlight">🧪 Interpretação: nitrito positivo → bacteriúria; glicosúria sem hiperglicemia → lesão tubular.</div><div class="badge-section"><span class="badge">ITU, litíase renal</span><span class="badge">Primeira urina da manhã</span></div></div>`
+    };
+
+    // Banco adicional de resultados de exames (interpretações completas)
+    const examResultsDB = [
+        { keywords: ["glicemia", "glicose", "açúcar no sangue"], text: "🔬 RESULTADO: Glicemia de jejum normal entre 70-99 mg/dL. Valores entre 100-125 mg/dL indicam pré-diabetes. ≥126 mg/dL em duas ocasiões sugere diabetes mellitus. A hemoglobina glicada (HbA1c) >6,5% confirma diabetes." },
+        { keywords: ["hemoglobina", "hb", "anemia"], text: "🩸 RESULTADO: Hemoglobina (Hb): Homens 13.5-17.5 g/dL; Mulheres 12.0-15.5 g/dL. Valores baixos indicam anemia (ferropriva, megaloblástica, hemolítica). Associar VCM, ferritina e vitamina B12." },
+        { keywords: ["colesterol", "ldl", "hdl", "triglicerídeos"], text: "🧪 PERFIL LIPÍDICO: Colesterol total desejável <190 mg/dL; LDL <130 mg/dL (risco moderado); HDL >40 mg/dL; Triglicerídeos <150 mg/dL. Níveis elevados indicam dislipidemia com risco cardiovascular." },
+        { keywords: ["ureia", "creatinina", "função renal"], text: "💧 RESULTADO FUNÇÃO RENAL: Ureia: 10-50 mg/dL; Creatinina: 0.6-1.3 mg/dL. Elevação sugere insuficiência renal. Clearance de creatinina reduzido indica perda de filtração glomerular." },
+        { keywords: ["leucócitos", "leucocitose", "globulos brancos"], text: "🩸 HEMOGRAMA: Leucócitos totais: 4.000-11.000/mm³. Leucocitose (>11.000) sugere infecção bacteriana/inflamação; Leucopenia (<4.000) viral ou medicação. Neutrofilia: infecção aguda; Eosinofilia: parasitose/alergia." },
+        { keywords: ["plaquetas", "trombocitopenia"], text: "🩸 CONTAGEM DE PLAQUETAS: 150.000-450.000/mm³. Trombocitopenia (<150.000) risco hemorrágico; Trombocitose (>450.000) pode indicar inflamação ou neoplasia mieloproliferativa." },
+        { keywords: ["tsh", "t4", "t3", "tireoide"], text: "🧪 FUNÇÃO TIREOIDIANA: TSH: 0.4-4.0 µUI/mL. TSH elevado + T4 livre baixo = Hipotireoidismo. TSH baixo + T4 livre alto = Hipertireoidismo. Anticorpos anti-TPO para tireoidite de Hashimoto." },
+        { keywords: ["pcr", "proteína c reativa"], text: "🧪 PROTEÍNA C REATIVA (PCR): Normal <5 mg/L. Elevação inespecífica em processos inflamatórios/infecciosos. PCR ultrassensível >2 mg/L sugere risco cardiovascular." }
+    ];
+
+    // Função de pesquisa avançada: busca conteúdo e resultados de exames sem resumos, retornando conteúdo completo e exato.
+    function smartSearch(query) {
+        if (!query.trim()) {
+            renderContent('bioquimica');
+            return;
+        }
+        const lowerQuery = query.trim().toLowerCase();
+        // Primeiro: busca em disciplinas (conteúdo completo)
+        let foundSubject = null;
+        for (let [key, html] of Object.entries(disciplinesData)) {
+            const plainText = html.replace(/<[^>]*>/g, '').toLowerCase();
+            if (plainText.includes(lowerQuery)) {
+                foundSubject = key;
+                break;
+            }
+        }
+        // Busca em resultados de exames (informações clínicas detalhadas)
+        let examMatch = null;
+        for (let exam of examResultsDB) {
+            if (exam.keywords.some(kw => lowerQuery.includes(kw) || kw.includes(lowerQuery))) {
+                examMatch = exam.text;
+                break;
+            }
+            // também busca nos termos exatos da consulta
+            if (exam.keywords.some(kw => lowerQuery === kw || lowerQuery.includes(kw))) {
+                examMatch = exam.text;
+                break;
+            }
+        }
+
+        // Constrói conteúdo final completo (sem resumos) e sem erros
+        let finalHTML = "";
+        if (foundSubject) {
+            finalHTML += disciplinesData[foundSubject];
+            if (examMatch) {
+                finalHTML += `<div class="card exam-result-card"><h3>📋 Resultado de Exame Relacionado:</h3><p>${examMatch}</p><div class="badge-section"><span class="badge">🔍 Interpretação clínica</span></div></div>`;
+            }
+        } 
+        else if (examMatch) {
+            finalHTML = `<div class="card"><h2>🔬 Resultado do Exame / Parâmetro Clínico</h2><p>${examMatch}</p><div class="highlight">✅ Baseado em diretrizes de análises clínicas (SBPC/ML).</div><div class="badge-section"><span class="badge">Valores de referência inclusos</span></div></div>`;
+        } 
+        else {
+            finalHTML = `<div class="card"><h2>🔎 Conteúdo não localizado</h2><p>Sua pesquisa por "${escapeHtml(query)}" não encontrou correspondência exata. Tente termos como: glicemia, hemoglobina, ureia, colesterol, leucócitos, TSH, PCR, urina tipo I.</p><div class="badge-section"><span class="badge">🔬 Dica: Pesquise exames ou marcadores</span></div></div>`;
+        }
+
+        // Adiciona feedback de busca (apenas informativo)
+        const container = document.getElementById('content');
+        container.innerHTML = finalHTML;
+        // Scroll para resultado e destaque visual
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        
+        // Atualizar botões de navegação: remove active de todos e se encontrou disciplina marca
+        if (foundSubject) {
+            document.querySelectorAll('nav button').forEach(btn => {
+                if (btn.getAttribute('data-subj') === foundSubject) btn.classList.add('active-nav');
+                else btn.classList.remove('active-nav');
+            });
+        } else {
+            document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active-nav'));
+        }
+    }
+
+    function renderContent(subjectKey) {
+        const container = document.getElementById('content');
+        if (disciplinesData[subjectKey]) {
+            container.innerHTML = disciplinesData[subjectKey];
+        } else {
+            container.innerHTML = `<div class="card"><h2>🔍 Conteúdo não encontrado</h2><p>Tente usar os botões de disciplina ou a pesquisa.</p></div>`;
+        }
+        document.querySelectorAll('nav button').forEach(btn => {
+            if (btn.getAttribute('data-subj') === subjectKey) {
+                btn.classList.add('active-nav');
+            } else {
+                btn.classList.remove('active-nav');
+            }
+        });
+    }
+
+    function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    // ---------- GERENCIAMENTO DE TAREFAS ----------
+    let tasks = JSON.parse(localStorage.getItem('laboTasks')) || [];
+    function saveTasks() { localStorage.setItem('laboTasks', JSON.stringify(tasks)); }
+    function renderTasks() {
+        const taskListEl = document.getElementById('taskList');
+        if (!taskListEl) return;
+        taskListEl.innerHTML = '';
+        if (tasks.length === 0) {
+            taskListEl.innerHTML = '<li style="background:transparent; justify-content:center;">📭 Nenhuma tarefa</li>';
+            return;
+        }
+        tasks.forEach((task, idx) => {
+            const li = document.createElement('li');
+            const span = document.createElement('span');
+            span.className = `task-text ${task.done ? 'done' : ''}`;
+            span.textContent = task.text;
+            span.onclick = () => { task.done = !task.done; saveTasks(); renderTasks(); };
+            const delBtn = document.createElement('button');
+            delBtn.textContent = '🗑️';
+            delBtn.className = 'delete-task';
+            delBtn.onclick = () => { tasks.splice(idx,1); saveTasks(); renderTasks(); };
+            li.appendChild(span);
+            li.appendChild(delBtn);
+            taskListEl.appendChild(li);
+        });
+    }
+    function addTask(text) {
+        if (!text.trim()) return;
+        tasks.push({ text: text.trim(), done: false });
+        saveTasks();
+        renderTasks();
+    }
+
+    // ---------- ALARMES ----------
+    let alarms = JSON.parse(localStorage.getItem('laboAlarms')) || [];
+    function saveAlarms() { localStorage.setItem('laboAlarms', JSON.stringify(alarms)); }
+    function renderAlarms() {
+        const alarmsDiv = document.getElementById('alarmsList');
+        if (!alarmsDiv) return;
+        alarmsDiv.innerHTML = '';
+        if (alarms.length === 0) {
+            alarmsDiv.innerHTML = '<p style="font-size:0.75rem; opacity:0.7;">Nenhum alarme ativo.</p>';
+            return;
+        }
+        alarms.forEach((alarm, idx) => {
+            const div = document.createElement('div');
+            div.className = 'alarm-item';
+            div.innerHTML = `<span class="alarm-time">⏰ ${alarm.time}</span>
+                             <button class="small-btn" data-idx="${idx}">Remover</button>`;
+            div.querySelector('button').onclick = () => {
+                alarms.splice(idx,1);
+                saveAlarms();
+                renderAlarms();
+            };
+            alarmsDiv.appendChild(div);
+        });
+    }
+    function addAlarm(timeValue) {
+        if (!timeValue) return;
+        if (!alarms.some(a => a.time === timeValue)) {
+            alarms.push({ time: timeValue, triggeredToday: false });
+            saveAlarms();
+            renderAlarms();
+        } else alert("Este horário já está na lista de alarmes.");
+    }
+
+    function checkAlarms(now) {
+        const currentTime = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+        alarms.forEach((alarm, idx) => {
+            if (alarm.time === currentTime && !alarm.triggeredToday) {
+                if (Notification.permission === 'granted') {
+                    new Notification('🔔 Labomaster - Alarme de Estudo', { body: `Hora de estudar! Seu alarme das ${alarm.time} disparou. Revise suas tarefas.` });
+                } else if (Notification.permission !== 'denied') {
+                    Notification.requestPermission().then(perm => {
+                        if (perm === 'granted') new Notification('Labomaster', { body: `Estude agora! Alarme ${alarm.time}` });
+                        else alert(`🔊 ALARME! ${alarm.time} - Está na hora de estudar Análises Clínicas!`);
+                    });
+                } else {
+                    alert(`🔊 ALARME! ${alarm.time} - Hora de estudar! Organize seus estudos.`);
+                }
+                alarm.triggeredToday = true;
+                saveAlarms();
+                renderAlarms();
+            }
+        });
+        if (currentTime === '00:00') {
+            let changed = false;
+            alarms.forEach(a => { if(a.triggeredToday) { a.triggeredToday = false; changed=true; } });
+            if(changed) { saveAlarms(); renderAlarms(); }
+        }
+    }
+
+    function updateClock() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('pt-BR');
+        const dateStr = now.toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        if(document.getElementById('liveClock')) document.getElementById('liveClock').innerText = timeStr;
+        if(document.getElementById('liveDate')) document.getElementById('liveDate').innerText = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+        checkAlarms(now);
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Sidebar
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const menuToggle = document.getElementById('menuToggle');
+    function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('active'); }
+    function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('active'); }
+    menuToggle.onclick = openSidebar;
+    overlay.onclick = closeSidebar;
+
+    // Navegação
+    document.querySelectorAll('nav button').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const subj = btn.getAttribute('data-subj');
+            if (subj) renderContent(subj);
+        });
+    });
+
+    // Pesquisa melhorada
+    document.getElementById('searchBtn').addEventListener('click', () => {
+        const query = document.getElementById('searchInput').value;
+        smartSearch(query);
+    });
+    document.getElementById('searchInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') smartSearch(e.target.value);
+    });
+
+    // Tarefas e alarmes
+    document.getElementById('addTaskBtn').addEventListener('click', () => {
+        const taskInput = document.getElementById('taskInput');
+        addTask(taskInput.value);
+        taskInput.value = '';
+    });
+    document.getElementById('addAlarmBtn').addEventListener('click', () => {
+        const timeVal = document.getElementById('alarmTimeInput').value;
+        if (timeVal) addAlarm(timeVal);
+        else alert("Selecione um horário válido.");
+    });
+    document.getElementById('taskInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            addTask(e.target.value);
+            e.target.value = '';
+        }
+    });
+
+    // SPLASH com 5 segundos e depois boas-vindas personalizada
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            const splash = document.getElementById('splashScreen');
+            if (splash) {
+                splash.classList.add('hide');
+                setTimeout(() => splash.style.display = 'none', 600);
+            }
+            // Após splash, exibir mensagem de boas vindas + conteúdo padrão
+            const container = document.getElementById('content');
+            container.innerHTML = `<div class="card"><h2>✨ Bem-vindo(a) ao Labomaster ✨</h2><p>Plataforma completa de estudos em Análises Clínicas. Utilize o menu lateral ☰ para <strong>relógio, alarmes e tarefas</strong>. Crie alarmes para lembrar seus horários de estudo e organize sua agenda de estudos.</p><div class="badge-section"><span class="badge">📚 6 disciplinas</span><span class="badge">⏰ Alarmes integrados</span><span class="badge">✅ Lista de tarefas</span><span class="badge">🔎 Pesquisa global + resultados exames</span></div><hr><p><strong>🔎 Use a lupa de pesquisa</strong> para encontrar conteúdo específico ou resultados completos de exames (ex: glicemia, hemoglobina, TSH, ureia).</p><div class="highlight">📌 <strong>Dica:</strong> Adicione alarmes no menu lateral e defina tarefas diárias para otimizar seus estudos!</div></div>`;
+        }, 5000); // 5 segundos
+    });
+    
+    renderTasks();
+    renderAlarms();
+    if (Notification.permission === 'default') Notification.requestPermission();
+    // Não exibe conteúdo padrão ainda pois splash irá substituir após 5 segundos, mas garantimos que nada quebre
+    document.getElementById('content').innerHTML = `<div class="card" style="text-align:center">⚕️ Aguarde, carregando ambiente Labomaster... ⚕️</div>`;
+</script>
+</body>
+</html>
